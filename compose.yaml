@@ -1,0 +1,98 @@
+# Supernote Private Cloud for Unraid
+# Your settings go in .env. The only thing to change here is a version number.
+
+name: supernote
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  mariadb:
+    <<: *common
+    # An existing database must stay on its own version or newer, never older.
+    image: mariadb:${MARIADB_VERSION:-10.6.24}
+    container_name: supernote-mariadb
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-supernotedb}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    volumes:
+      - ${MARIADB_PATH:-/mnt/user/appdata/supernote/mariadb}:/var/lib/mysql
+      # Stops with an error if the file is missing, instead of creating a folder.
+      - type: bind
+        source: ${SQL_FILE:-/mnt/user/appdata/supernote/supernotedb.sql}
+        target: /docker-entrypoint-initdb.d/supernotedb.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  redis:
+    <<: *common
+    image: redis:7.4.7
+    container_name: supernote-redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDIS_PASSWORD\" --dir /data --dbfilename dump.rdb"]
+    volumes:
+      - ${REDIS_PATH:-/mnt/user/appdata/supernote/redis}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # Keep this service name. It lets the other containers reach it as "notelib".
+  notelib:
+    <<: *common
+    image: supernote/notelib:6.9.3
+    container_name: supernote-notelib
+
+  supernote-service:
+    <<: *common
+    image: supernote/supernote-service:26.11.27
+    container_name: supernote-service
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      notelib:
+        condition: service_started
+    ports:
+      - "${HTTP_PORT:-19072}:8080"
+      - "${HTTPS_PORT:-19443}:443"
+      - "${SYNC_PORT:-18072}:18072"
+    environment:
+      DB_HOSTNAME: supernote-mariadb
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-supernotedb}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      REDIS_HOST: supernote-redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - ${NOTES_PATH:-/mnt/user/appdata/supernote/supernote_data}:/home/supernote/data
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/recycle:/home/supernote/recycle
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/convert:/home/supernote/convert
+      # Upload chunks. Supernote's guide leaves this out, so it fills the Docker image.
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/part:/home/supernote/part
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/logs/app:/home/supernote/logs
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/logs/cloud:/home/supernote/cloud/logs
+      - ${SNDATA_PATH:-/mnt/user/appdata/supernote/sndata}/logs/web:/var/log/nginx
+      - /etc/localtime:/etc/localtime:ro
+    labels:
+      net.unraid.docker.webui: "http://[IP]:[PORT:8080]"
+      net.unraid.docker.icon: "https://raw.githubusercontent.com/pauby/unraid-supernote-private-cloud/main/icon.png"

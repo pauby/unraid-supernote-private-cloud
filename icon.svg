@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">Community Apps starter icon</title>
-  <desc id="desc">Replace this placeholder icon before publishing your repository.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#2563eb" />
-    </linearGradient>
-  </defs>
-  <rect width="256" height="256" rx="48" fill="url(#bg)" />
-  <path d="M56 84c0-15.464 12.536-28 28-28h88c15.464 0 28 12.536 28 28v88c0 15.464-12.536 28-28 28H84c-15.464 0-28-12.536-28-28z" fill="none" stroke="#bfdbfe" stroke-width="12" />
-  <path d="M96 128h64" stroke="#e0f2fe" stroke-linecap="round" stroke-width="14" />
-  <path d="M128 96v64" stroke="#e0f2fe" stroke-linecap="round" stroke-width="14" />
-  <text x="128" y="228" fill="#dbeafe" font-family="Arial, sans-serif" font-size="20" font-weight="700" text-anchor="middle">REPLACE ME</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#1f3a4d"/><rect x="126" y="76" width="232" height="312" rx="22" fill="#f6f1e7"/><rect x="126" y="76" width="44" height="312" rx="22" fill="#e0a24a"/><g stroke="#1f3a4d" stroke-width="12" stroke-linecap="round"><path d="M204 142h116M204 188h116M204 234h76"/></g><path d="M250 432a58 58 0 0 1-4-116 80 80 0 0 1 152-16 66 66 0 0 1 10 132z" fill="#6cc0c9" stroke="#1f3a4d" stroke-width="14"/><path d="M328 408v-66m-28 26 28-28 28 28" fill="none" stroke="#1f3a4d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
